@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { submitAlgorandX402Payment, checkLatestAlgorandPayment, checkLatestAlgorandTransactionDetails, fetchLiveAlgorandAccountBalance, sendRealAlgorandPayment, executeAgentAutoPayment, ALGORAND_RECIPIENT } from '../utils/algorandX402';
+import { downloadAuditReportPdf } from '../utils/pdfReportGenerator';
 
 interface ResultsDashboardProps {
   data: any;
@@ -38,6 +39,7 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
 
   const [activeTab, setActiveTab] = useState<'All' | 'Critical' | 'High' | 'Medium' | 'Low'>('All');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pdfDownloaded, setPdfDownloaded] = useState<boolean>(false);
 
   const findingsList: any[] = data.findings || data.vulnerabilities || [];
   const hasNoIssues = findingsList.length === 0;
@@ -117,7 +119,21 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
   };
 
   const handleDownloadPDF = () => {
-    window.print();
+    downloadAuditReportPdf({
+      ...data,
+      score: calculatedScore,
+      grade: gradeValue,
+      criticalCount: counts.critical,
+      highCount: counts.high,
+      mediumCount: counts.medium,
+      lowCount: counts.low,
+      findings: findingsList,
+      paidTxId,
+      txSender,
+      isLocked,
+    });
+    setPdfDownloaded(true);
+    setTimeout(() => setPdfDownloaded(false), 2500);
   };
 
   const handleAgentAutoPay = async () => {
@@ -176,10 +192,9 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
         <div className="flex flex-wrap gap-3 z-10 shrink-0 self-start sm:self-center">
           <button
             onClick={handleDownloadPDF}
-            disabled={isLocked}
-            className="px-6 py-3 rounded-full bg-[#5E0ED7] hover:bg-[#6e14fa] disabled:opacity-40 text-white font-black text-xs uppercase tracking-widest transition-all shadow-xl shadow-[#5E0ED7]/40 flex items-center gap-2 cursor-pointer active:scale-95"
+            className="px-6 py-3 rounded-full bg-[#5E0ED7] hover:bg-[#6e14fa] text-white font-black text-xs uppercase tracking-widest transition-all shadow-xl shadow-[#5E0ED7]/40 flex items-center gap-2 cursor-pointer active:scale-95"
           >
-            <span>📥</span> DOWNLOAD PDF REPORT
+            <span>{pdfDownloaded ? '✓' : '📥'}</span> {pdfDownloaded ? 'REPORT DOWNLOADED' : 'DOWNLOAD PDF REPORT'}
           </button>
 
           <button
